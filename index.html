@@ -466,6 +466,12 @@ tbody tr:last-child td{border-bottom:none}
         </div>
       </div>
 
+      <div class="msec" id="mWebAppSec" style="display:none">
+        <h4>3&#65039;&#8419; Dasturni bot ichida ochish</h4>
+        <div class="mnote">Botga tugma qo'shiladi — bosilsa, dastur Telegram ichida to'g'ridan-to'g'ri ochiladi. Havola qidirib yurish shart bo'lmaydi.</div>
+        <button class="mbtn sec" onclick="tgSetupWebApp()">&#128241; Bot menyusiga tugma qo'shish</button>
+      </div>
+
       <div class="msec">
         <h4>&#127806; Fermerlar</h4>
         <div class="flist" id="mFarmerList"></div>
@@ -1502,20 +1508,20 @@ function tgCloseModal(){
 
 function tgRenderModalState(){
   var dot=document.getElementById("mdotConn"),txt=document.getElementById("mtxtConn");
-  var tokenSec=document.getElementById("mTokenSec"),chatSec=document.getElementById("mChatSec"),onSec=document.getElementById("mOnSec");
+  var tokenSec=document.getElementById("mTokenSec"),chatSec=document.getElementById("mChatSec"),onSec=document.getElementById("mOnSec"),webSec=document.getElementById("mWebAppSec");
   if(!TG_TOKEN){
     dot.className="mdot";txt.textContent="Token kiritilmagan";
-    chatSec.style.display="none";onSec.style.display="none";
+    chatSec.style.display="none";onSec.style.display="none";webSec.style.display="none";
     return;
   }
   tokenSec.querySelector("h4").innerHTML="1&#65039;&#8419; Bot token &#10003; ("+(TG_USERNAME?"@"+TG_USERNAME:"saqlandi")+")";
   chatSec.style.display="";
   if(!TG_CHAT){
     dot.className="mdot wait";txt.textContent="Token saqlandi. Operator ulanishi kutilmoqda.";
-    onSec.style.display="none";
+    onSec.style.display="none";webSec.style.display="none";
     return;
   }
-  onSec.style.display="";
+  onSec.style.display="";webSec.style.display="";
   document.getElementById("mOnToggle").className="mtoggle"+(TG_ON?" on":"");
   if(!TG_ON){
     dot.className="mdot";txt.textContent="Ulangan, lekin kuzatish o'chirilgan";
@@ -1525,6 +1531,32 @@ function tgRenderModalState(){
     var chk=TG_LASTCHECK?TG_LASTCHECK.toLocaleTimeString("uz-UZ"):"hali yo'q";
     dot.className="mdot ok";txt.textContent="Ishlayapti \u2713 (oxirgi tekshiruv: "+chk+")";
   }
+}
+
+/* Bot menyusiga "Web App" tugmasini o'rnatadi — bosilsa, hozirgi dastur sahifasi
+   Telegram ichida to'g'ridan-to'g'ri ochiladi (havola qidirish shart bo'lmaydi).
+   Telegram Web App faqat https:// manzilni qabul qiladi (GitHub Pages mos keladi). */
+function tgSetupWebApp(){
+  if(!TG_TOKEN||!TG_CHAT){toast("Avval token va operator ulanishi kerak");return}
+  var appUrl=window.location.href.split("?")[0].split("#")[0];
+  if(appUrl.indexOf("https://")!==0){
+    alert("\u26A0\uFE0F Bu funksiya faqat internetga joylashtirilgan (https://) havolada ishlaydi.\n\nHozir siz lokal fayldan foydalanyapsiz. GitHub Pages havolasini oching, shundan keyin shu tugmani bosing.");
+    return;
+  }
+  fetch("https://api.telegram.org/bot"+TG_TOKEN+"/setChatMenuButton",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({chat_id:TG_CHAT,menu_button:{type:"web_app",text:"Dastur",web_app:{url:appUrl}}})
+  })
+    .then(function(r){return r.json();})
+    .then(function(j){
+      if(j&&j.ok){
+        toast("\u2705 Tayyor! Botni oching \u2014 pastda \"Dastur\" tugmasi chiqadi");
+      }else{
+        toast("\u274C Xato: "+(j&&j.description?j.description:"noma'lum"));
+      }
+    })
+    .catch(function(){toast("\u274C Internet xatosi");});
 }
 
 function tgSaveToken(){
